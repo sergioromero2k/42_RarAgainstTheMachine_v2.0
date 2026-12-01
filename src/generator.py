@@ -14,7 +14,8 @@ SYSTEM_PROMPT = (
     "Use only the provided context. If the context does not contain "
     "the answer, say that you do not know. Be concise."
 )
-NO_ANSWER = "I could not find relevant information to asnwer this question."
+NO_ANSWER = (
+    "I could not find relevant information to answer this question.")
 
 
 def read_source_text(source: MinimalSource) -> str:

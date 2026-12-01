@@ -6,7 +6,7 @@ from src.models import MinimalAnswer, StudentSearchResultsAndAnswer
 from src.models import StudentSearchResults
 from src.evaluator import evaluate_files
 from src.errors import RagError
-from src.loading import load_dataset
+from src.loading import load_dataset, load_search_results
 from typing import List
 from src.indexer import Indexer
 from src.ingestion import Ingestion
@@ -117,12 +117,8 @@ class RAGSystem:
             student_search_results_path: str,
             save_directory: str = "data/output/search_results_and_answer",
     ) -> None:
-        path = Path(student_search_results_path)
-        if not path.is_file():
-            print(f"Error: file not found: {student_search_results_path}")
-            return
-
-        results = StudentSearchResults.model_validate_json(path.read_text())
+        """Generate an answer for every question of a search results file."""
+        results = load_search_results(student_search_results_path)
         generator = self._get_generator()
         answers = []
         for item in tqdm(results.search_results):
@@ -136,8 +132,8 @@ class RAGSystem:
 
         data = StudentSearchResultsAndAnswer(
             search_results=answers, k=results.k)
-        out_dir = Path(save_directory)
-        out_dir.mkdir(parents=True, exist_ok=True)
-        out_file = out_dir / path.name
-        out_file.write_text(data.model_dump_json())
+        out_file = self._save(
+            save_directory,
+            Path(student_search_results_path).name,
+            data.model_dump_json())
         print(f"Saved student_search_results_and_answer to {out_file}")

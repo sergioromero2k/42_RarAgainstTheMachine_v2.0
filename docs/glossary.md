@@ -83,6 +83,9 @@ __main__.py define cómo arranca el programa y qué pasa si algo falla.
 El resto hace el trabajo real.
 
 
+### cli
+
+
 Por ejemplo, imaginemos que tenemos tres documentos:
 - Documento 1: contiene información sobre autenticación de usuarios.
 - Documento 2: contiene información sobre conexiones a bases de datos.

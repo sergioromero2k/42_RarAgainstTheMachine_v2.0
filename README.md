@@ -10,7 +10,8 @@ Lorem Ipsum es simplemente el texto de relleno de las imprentas y archivos de te
 * retriever.py              - OK, OK, OK
 * evaluator.py              - OK, OK, OK
 * generator.py              - OK, OK, OK
-* cli.py y __main__.py      
+* __main__.py               - OK, OK, OK
+* cli.py y  
 
 
 
