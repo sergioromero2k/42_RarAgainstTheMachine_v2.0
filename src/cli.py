@@ -27,13 +27,18 @@ class RAGSystem:
             ".txt": MarkdownChunker()
         }
         self.ingestion: Ingestion = Ingestion(self.chunkers, raw_data_path)
+        self.index_path = index_path
         self.indexer: Indexer = Indexer(index_path)
         self.retriever: Retriever | None = None
         self.generator: Generator | None = None
 
     def index(self, max_chunk_size: int = 2000) -> None:
-        self.indexer.build_index(self.ingestion.ingest(max_chunk_size))
+        """Chunk the repository, build the BM25 index and save it."""
+        chunks = self.ingestion.ingest(max_chunk_size)
+        self.indexer.build_index(chunks)
         self.indexer.save()
+        print(f"Ingestion complete! Indexed {len(chunks)} chunks "
+              f"under {self.index_path}/")
 
     def _retrieve(self, question: str, k: int = 10) -> List[MinimalSource]:
         """Load the index on first use and return the top-k sources."""
