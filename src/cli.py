@@ -1,3 +1,5 @@
+"""Command-line interface of the RAG system."""
+
 from src.chunkers.python_chunker import PythonChunker
 from src.chunkers.markdown_chunker import MarkdownChunker
 from src.models import MinimalSource, MinimalSearchResults
@@ -17,9 +19,11 @@ import uuid
 
 
 class RAGSystem:
+    """Entry point exposing the pipeline commands through Python Fire."""
     def __init__(
             self, index_path: str = "data/processed",
             raw_data_path: str = "data/raw/vllm-0.10.1") -> None:
+        """Configure the chunkers, the ingestion and the BM25 index paths."""
 
         self.chunkers = {
             ".py": PythonChunker(),
@@ -97,6 +101,7 @@ class RAGSystem:
         evaluate_files(student_search_results_path, dataset_path, k)
 
     def _get_generator(self) -> Generator:
+        """Load the generation model on first use and reuse it afterwards."""
         if self.generator is None:
             self.generator = Generator()
         return self.generator
