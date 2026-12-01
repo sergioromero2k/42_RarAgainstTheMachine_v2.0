@@ -1,10 +1,12 @@
 from src.chunkers.python_chunker import PythonChunker
 from src.chunkers.markdown_chunker import MarkdownChunker
-from src.models import MinimalSource, RagDataset, MinimalSearchResults
-from src.generator import Generator
+from src.models import MinimalSource, MinimalSearchResults
+from src.generator import Generator, NO_ANSWER
 from src.models import MinimalAnswer, StudentSearchResultsAndAnswer
 from src.models import StudentSearchResults
 from src.evaluator import evaluate_files
+from src.errors import RagError
+from src.loading import load_dataset
 from typing import List
 from src.indexer import Indexer
 from src.ingestion import Ingestion
@@ -33,12 +35,34 @@ class RAGSystem:
         self.indexer.build_index(self.ingestion.ingest(max_chunk_size))
         self.indexer.save()
 
-    def search(self, question: str, k: int = 10) -> List[MinimalSource]:
+    def _retrieve(self, question: str, k: int = 10) -> List[MinimalSource]:
+        """Load the index on first use and return the top-k sources."""
         if self.retriever is None:
             self.indexer.load()
             self.retriever = Retriever(
                 self.indexer.bm25_index, self.indexer.sources_metadata)
         return self.retriever.search(question, k)
+
+    def search(self, question: str, k: int = 10) -> None:
+        """Print the top-k sources for a question."""
+        sources = self._retrieve(str(question), k)
+        if not sources:
+            print("No results found.")
+            return
+        for source in sources:
+            print(f"{source.file_path} "
+                  f"[{source.first_character_index}:"
+                  f"{source.last_character_index}]")
+
+    def _save(self, save_directory: str, name: str, content: str) -> Path:
+        """Write content to save_directory/name and return the path."""
+        out_file = Path(save_directory) / name
+        try:
+            out_file.parent.mkdir(parents=True, exist_ok=True)
+            out_file.write_text(content, encoding="utf-8")
+        except OSError as error:
+            raise RagError(f"Cannot write {out_file}: {error}") from error
+        return out_file
 
     def search_dataset(
             self,
@@ -46,18 +70,11 @@ class RAGSystem:
             k: int = 10,
             save_directory: str = "data/output/search_results",
     ) -> None:
-        path = Path(dataset_path)
-        if not path.is_file():
-            print(f"Error: dataset file not found: {dataset_path}")
-            return
-
-        with open(dataset_path, "r") as f:
-            content = f.read()
-
-        dataset = RagDataset.model_validate_json(content)
+        """Search every question of a dataset and save the results."""
+        dataset = load_dataset(dataset_path)
         results = []
         for question in tqdm(dataset.rag_questions):
-            sources = self.search(question.question, k)
+            sources = self._retrieve(question.question, k)
             results.append(MinimalSearchResults(
                 question_id=question.question_id,
                 question=question.question,
@@ -65,13 +82,8 @@ class RAGSystem:
             ))
 
         data = StudentSearchResults(search_results=results, k=k)
-        out_dir = Path(save_directory)
-        out_dir.mkdir(parents=True, exist_ok=True)
-        out_file = out_dir / path.name
-
-        with open(out_file, "w") as f:
-            f.write(data.model_dump_json())
-
+        out_file = self._save(
+            save_directory, Path(dataset_path).name, data.model_dump_json())
         print(f"Saved student_search_results to {out_file}")
 
     def evaluate(self, student_search_results_path: str,
@@ -85,8 +97,13 @@ class RAGSystem:
         return self.generator
 
     def answer(self, question: str, k: int = 5) -> None:
-        sources = self.search(question, k)
-        text = self._get_generator().answer(question, sources)
+        """Retrieve sources for a question and print the generated answer."""
+        question = str(question)
+        sources = self._retrieve(question, k)
+        if sources:
+            text = self._get_generator().answer(question, sources)
+        else:
+            text = NO_ANSWER
         result = MinimalAnswer(
             question_id=str(uuid.uuid4()),
             question=question,
