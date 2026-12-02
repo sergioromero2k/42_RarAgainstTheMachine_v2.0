@@ -20,6 +20,7 @@ import uuid
 
 class RAGSystem:
     """Entry point exposing the pipeline commands through Python Fire."""
+
     def __init__(
             self, index_path: str = "data/processed",
             raw_data_path: str = "data/raw/vllm-0.10.1") -> None:

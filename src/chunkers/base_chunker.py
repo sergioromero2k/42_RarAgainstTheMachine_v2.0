@@ -1,10 +1,17 @@
 from abc import ABC, abstractmethod
 from src.models import MinimalSource
-from typing import List
+from typing import List, TypedDict
 
 
 MINIMUM_THRESHOLD = 100
 OVERLAP_SIZE = 200
+
+
+class Fragment(TypedDict):
+    """A piece of text and its character range in the original file."""
+    text: str
+    start: int
+    end: int
 
 
 class BaseChunker(ABC):
@@ -18,7 +25,7 @@ class BaseChunker(ABC):
 
     def __init__(self,
                  minimum_threshold: int = MINIMUM_THRESHOLD,
-                 overlap_size: int = OVERLAP_SIZE):
+                 overlap_size: int = OVERLAP_SIZE) -> None:
         """Initialize the chunker.
 
         Args:
@@ -45,11 +52,10 @@ class BaseChunker(ABC):
         Returns:
             One MinimalSource per chunk, with its character range.
         """
-        pass
 
     def _save_fragment(
             self,
-            fragments: list,
+            fragments: List[Fragment],
             text: str,
             start_offset: int
     ) -> int:
