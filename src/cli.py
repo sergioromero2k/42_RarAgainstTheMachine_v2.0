@@ -18,6 +18,9 @@ from tqdm import tqdm
 import uuid
 
 
+MAX_CHUNK_SIZE = 2000
+
+
 class RAGSystem:
     """Entry point exposing the pipeline commands through Python Fire."""
 
@@ -37,7 +40,7 @@ class RAGSystem:
         self.retriever: Retriever | None = None
         self.generator: Generator | None = None
 
-    def index(self, max_chunk_size: int = 2000) -> None:
+    def index(self, max_chunk_size: int = MAX_CHUNK_SIZE) -> None:
         """Chunk the repository, build the BM25 index and save it."""
         chunks = self.ingestion.ingest(max_chunk_size)
         self.indexer.build_index(chunks)

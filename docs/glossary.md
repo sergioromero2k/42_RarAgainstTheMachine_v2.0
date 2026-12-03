@@ -84,40 +84,32 @@ El resto hace el trabajo real.
 
 
 ### cli
-
-
-Por ejemplo, imaginemos que tenemos tres documentos:
-- Documento 1: contiene información sobre autenticación de usuarios.
-- Documento 2: contiene información sobre conexiones a bases de datos.
-- Documento 3: contiene información sobre contraseñas.
-
-Si buscamos: `user authentication`
-`BM25` calcula qué docuemntos son más relevantes para esa búsqueda.
-Para ello tiene en cuenta principalmente:
-* 1. Cúantas veces aparece un término en un documento.
-* 2. Qué tan frecuente es ese término en toda la colección de documentos.
-* 3. La longitud del documento.
-Nuestro código utiliza la librería `bm25s` para implementar este algoritmo.
-
-* `retriever` este código implementa un Retriever basados en BM25, cuya función es recuperar los documentos o fragmentos más relevantes para una consulta del usuario. Es una pieza fundamental de un sistema RAG (Retrieval-Augmented Generation), porque se encarga de buscar qué fragmentos de información pueden ayudar a responder una pregunta.
+Este código define la clase `RAGSystem`, que es el punto de entrada principal de un sistema RAG(`Retrieval-Augmented Generation`). Su función es coordinar todo el proceso: **cargar documentos, dividirlos en fragmentos, crear índice, recuperar información relevante y generar respuestas utilizando un modelo de lenguaje (LLM).**
 
 ```
-data/raw/vllm-0.10.1/   (archivos .py y .md)
-        │ trocear
-        ▼
-   chunks (trozos ≤2000 chars, cada uno con archivo+inicio+fin)
-        │ tokenizar
-        ▼
-   palabras sueltas por chunk
-        │ indexar (BM25)
-        ▼
-   índice → guardado en data/processed/
-
-Pregunta → tokenizar → BM25 puntúa chunks → devuelve los top-k
+python -m src search "..." --k 3
+                │
+   __main__ → Fire → RAGSystem.search → _retrieve → Retriever → Indexer
 ```
+Los métodos que empiezan por `_` son internos, y Fire no los muestra como comandos.
+#### Tabla de funciones
 
-## Chunks
-* `BaseChunker`: clase base que define las reglas comunes que deben seguir todos los chunkers.
-* `MarkdownChunker`: divide archivos Markdown (.md) respetando, en la medida de lo posible, sus títulos y secciones.
-* `PythonChunker`: divide archivos Python (.py) intentando respetar sus funciones y clases.
+| Función | ¿Comando? | Qué hace | Entrada → Salida |
+|---|---|---|---|
+| `__init__` | No (sus parámetros son flags) | Crea los chunkers por extensión (`.py`, `.md`, `.txt`), la ingestión y el indexador. Retriever y generador quedan en `None` para cargarlos solo si hacen falta. | `--index_path`, `--raw_data_path` |
+| `index` | Sí | Trocea el repositorio, construye el índice BM25 y lo guarda. | `max_chunk_size` → mensaje `"Ingestion complete! Indexed N chunks…"` |
+| `_retrieve` | No | Carga el índice la primera vez y devuelve las `k` mejores fuentes. | Pregunta, `k` → lista de `MinimalSource` |
+| `search` | Sí | Imprime las fuentes de una pregunta como `ruta [inicio:fin]`, o `"No results found."` | Pregunta, `k` → texto en pantalla |
+| `_save` | No | Escribe un archivo (crea la carpeta si falta) y convierte fallos de escritura en `RagError`. | Carpeta, nombre, contenido → ruta del archivo |
+| `search_dataset` | Sí | Busca las fuentes de **todas** las preguntas de un dataset y guarda el JSON. | Dataset, `k`, carpeta → archivo `StudentSearchResults` |
+| `evaluate` | Sí | Calcula e imprime recall@1/3/5/10. | Resultados + dataset → porcentajes |
+| `_get_generator` | No | Carga Qwen la primera vez y lo reutiliza después. | Nada → `Generator` |
+| `answer` | Sí | Busca fuentes para una pregunta y genera la respuesta; sin fuentes no carga el modelo. | Pregunta, `k` → JSON con respuesta |
+| `answer_dataset` | Sí | Genera la respuesta de **todas** las preguntas de un archivo de resultados y guarda el JSON. | Resultados, carpeta → archivo `StudentSearchResultsAndAnswer` |
 
+| Componente | Responsabilidad |
+|---|---|
+| Ingestion | Procesar documentos y generar chunks |
+| Indexer | Construir y guardar el índice |
+| Retriever | Recuperar información relevante |
+| Generator | Generar respuestas con el LLM |

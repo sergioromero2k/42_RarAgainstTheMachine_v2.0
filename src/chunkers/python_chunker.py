@@ -1,7 +1,8 @@
 import ast
 from typing import List
 from src.models import MinimalSource
-from src.chunkers.base_chunker import BaseChunker, MINIMUM_THRESHOLD, OVERLAP_SIZE
+from src.chunkers.base_chunker import (
+    BaseChunker, Fragment, MINIMUM_THRESHOLD, OVERLAP_SIZE)
 
 
 class PythonChunker(BaseChunker):
@@ -28,7 +29,7 @@ class PythonChunker(BaseChunker):
             pos_start_line.append(pos)
             pos += len(line) + 1
 
-        fragments: list[dict[str, int | str]] = []
+        fragments: list[Fragment] = []
         try:
             tree = ast.parse(content)
             for nodo in ast.walk(tree):
