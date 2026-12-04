@@ -1,94 +1,102 @@
+"""Chunker that splits Python files by function and class."""
 import ast
 from typing import List
 from src.models import MinimalSource
-from src.chunkers.base_chunker import (
-    BaseChunker, Fragment, MINIMUM_THRESHOLD, OVERLAP_SIZE)
+from src.chunkers.base_chunker import BaseChunker, Fragment
 
 
 class PythonChunker(BaseChunker):
-    """"""
+    """Split Python source code into one chunk per function or class.
 
-    def __init__(
-            self, minimum_threshold: int = MINIMUM_THRESHOLD,
-            overlap_size: int = OVERLAP_SIZE):
-        super().__init__(minimum_threshold, overlap_size)
+    The file is parsed with ``ast``. Each function or class becomes a
+    chunk; if it exceeds ``max_chunk_size`` it is split line by line.
+    Files that cannot be parsed produce no chunks.
+    """
 
     def chunk(
             self,
             content: str,
-            file_path: str, max_chunk_size: int) -> List[MinimalSource]:
+            file_path: str,
+            max_chunk_size: int) -> List[MinimalSource]:
+        """Split Python content into chunks.
 
+        Args:
+            content: Full text of the file.
+            file_path: Path stored in each returned source.
+            max_chunk_size: Maximum characters allowed per chunk.
+
+        Returns:
+            One MinimalSource per chunk, or an empty list if the file
+            is empty or is not valid Python.
+        """
         if not content or not content.strip():
             return []
 
-        lines = content.split('\n')
+        try:
+            tree = ast.parse(content)
+        except (SyntaxError, ValueError, RecursionError):
+            return []
+
         pos_start_line = []
         pos = 0
-
-        for line in lines:
+        for line in content.split('\n'):
             pos_start_line.append(pos)
             pos += len(line) + 1
 
-        fragments: list[Fragment] = []
-        try:
-            tree = ast.parse(content)
-            for nodo in ast.walk(tree):
-                if isinstance(nodo, (ast.FunctionDef, ast.ClassDef)):
-                    start_char = pos_start_line[nodo.lineno - 1]
-                    nodo_end = (nodo.end_lineno if nodo.end_lineno
-                                is not None else len(pos_start_line))
-                    if nodo_end < len(pos_start_line):
-                        fin_char = pos_start_line[nodo_end]
-                    else:
-                        fin_char = len(content)
+        fragments: List[Fragment] = []
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                continue
+            start_char = pos_start_line[node.lineno - 1]
+            node_end = (node.end_lineno if node.end_lineno is not None
+                        else len(pos_start_line))
+            if node_end < len(pos_start_line):
+                end_char = pos_start_line[node_end]
+            else:
+                end_char = len(content)
 
-                    text_function = content[start_char:fin_char]
+            text_function = content[start_char:end_char]
+            if len(text_function) <= max_chunk_size:
+                self._save_fragment(fragments, text_function, start_char)
+                continue
 
-                    if len(text_function) <= max_chunk_size:
+            current_chunk = ""
+            chunk_offset = start_char
+            line_offset = start_char
+
+            for line in text_function.split('\n'):
+                line_start = line_offset
+                line_offset += len(line) + 1
+                if not current_chunk and not line:
+                    continue
+                candidate = (
+                    current_chunk + "\n" + line if current_chunk else line)
+
+                if len(candidate) <= max_chunk_size:
+                    if not current_chunk:
+                        chunk_offset = line_start
+                    current_chunk = candidate
+                    continue
+                if current_chunk:
+                    self._save_fragment(
+                        fragments, current_chunk, chunk_offset)
+                if len(line) > max_chunk_size:
+                    for i in range(0, len(line), max_chunk_size):
                         self._save_fragment(
-                            fragments, text_function, start_char)
-                    else:
-                        function_lines = text_function.split('\n')
-                        current_chunk = ""
-                        chunk_offset = start_char
+                            fragments, line[i:i + max_chunk_size],
+                            line_start + i)
+                    current_chunk = ""
+                else:
+                    current_chunk = line
+                    chunk_offset = line_start
 
-                        for line in function_lines:
-                            candidate = (
-                                current_chunk + "\n" +
-                                line if current_chunk else line
-                            )
+            if current_chunk:
+                self._save_fragment(fragments, current_chunk, chunk_offset)
 
-                            if len(candidate) <= max_chunk_size:
-                                current_chunk = candidate
-                            else:
-                                if current_chunk:
-                                    chunk_offset = self._save_fragment(
-                                        fragments, current_chunk,
-                                        chunk_offset)
-                                if len(line) > max_chunk_size:
-                                    for i in range(
-                                            0, len(line), max_chunk_size):
-                                        chunk_offset = self._save_fragment(
-                                            fragments, line[
-                                                i:i+max_chunk_size],
-                                            chunk_offset)
-                                    current_chunk = ""
-                                else:
-                                    current_chunk = line
-
-                        if current_chunk:
-                            self._save_fragment(
-                                fragments, current_chunk, chunk_offset
-                            )
-        except SyntaxError:
-            return []
-
-        minimal_sources = []
-        for chunk_data in fragments:
-            source = MinimalSource(
+        return [
+            MinimalSource(
                 file_path=file_path,
-                first_character_index=chunk_data['start'],
-                last_character_index=chunk_data['end']
-            )
-            minimal_sources.append(source)
-        return minimal_sources
+                first_character_index=fragment['start'],
+                last_character_index=fragment['end'])
+            for fragment in fragments
+        ]

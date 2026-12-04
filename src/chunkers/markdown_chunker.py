@@ -1,23 +1,37 @@
-from src.chunkers.base_chunker import BaseChunker, MINIMUM_THRESHOLD, OVERLAP_SIZE
+"""Chunker that splits Markdown and text files by headings."""
+import re
 from typing import List
 from src.models import MinimalSource
-import re
+from src.chunkers.base_chunker import BaseChunker, Fragment
+
+HEADING_PATTERN = re.compile(r'^[ ]{0,3}#{1,6}\s+', re.MULTILINE)
 
 
 class MarkdownChunker(BaseChunker):
-    """"""
+    """Split Markdown or plain text into chunks by headings.
 
-    def __init__(self, minimum_threshold: int = MINIMUM_THRESHOLD, overlap_size: int = OVERLAP_SIZE):
-        super().__init__(minimum_threshold, overlap_size)
-        self.heading_pattern = re.compile(r'^[ ]{0,3}#{1,6}\s+', re.MULTILINE)
+    Sections are cut at headings. A section longer than ``max_chunk_size``
+    is split at sentence ends (and, if needed, at words or characters).
+    Very small chunks are merged with the next one, and every chunk after
+    the first overlaps the previous one by ``overlap_size`` characters.
+    """
 
     def _split_long_text(
             self,
             text: str,
             base_start: int,
-            max_chunk_size: int) -> List[dict]:
-        """"""
-        fragments: list[dict[str, int | str]] = []
+            max_chunk_size: int) -> List[Fragment]:
+        """Split a long text into fragments of at most max_chunk_size.
+
+        Args:
+            text: Text of the section to split.
+            base_start: Offset of ``text`` in the original file.
+            max_chunk_size: Maximum characters allowed per fragment.
+
+        Returns:
+            Consecutive fragments covering the whole text.
+        """
+        fragments: List[Fragment] = []
         parts = re.split(r'(\.)', text)
         sentences_info = []
         temp_current_sentence = ""
@@ -83,13 +97,24 @@ class MarkdownChunker(BaseChunker):
     def chunk(
             self,
             content: str,
-            file_path: str, max_chunk_size: int) -> List[MinimalSource]:
+            file_path: str,
+            max_chunk_size: int) -> List[MinimalSource]:
+        """Split Markdown or text content into chunks.
 
+        Args:
+            content: Full text of the file.
+            file_path: Path stored in each returned source.
+            max_chunk_size: Maximum characters allowed per chunk.
+
+        Returns:
+            One MinimalSource per chunk, or an empty list if the file
+            is empty.
+        """
         if not content or not content.strip():
             return []
 
-        sections = []
-        matches = list(self.heading_pattern.finditer(content))
+        sections: List[Fragment] = []
+        matches = list(HEADING_PATTERN.finditer(content))
 
         if not matches:
             sections.append({
@@ -107,8 +132,8 @@ class MarkdownChunker(BaseChunker):
 
             for i, match in enumerate(matches):
                 start_pos = match.start()
-                end_pos = matches[i+1].start() if i + \
-                    1 < len(matches) else len(content)
+                end_pos = (matches[i + 1].start() if i + 1 < len(matches)
+                           else len(content))
 
                 section_text = content[start_pos:end_pos]
                 sections.append({
@@ -117,7 +142,7 @@ class MarkdownChunker(BaseChunker):
                     'end': end_pos
                 })
 
-        candidate_fragments = []
+        candidate_fragments: List[Fragment] = []
         for section in sections:
             section_text = section['text']
             base_start = section['start']
@@ -133,7 +158,7 @@ class MarkdownChunker(BaseChunker):
                     section_text, base_start, max_chunk_size)
                 candidate_fragments.extend(sub_fragments)
 
-        merged_chunks = []
+        merged_chunks: List[Fragment] = []
         for candidate in candidate_fragments:
             if (merged_chunks and
                     len(merged_chunks[-1]['text']) < self.minimum_threshold):
@@ -157,13 +182,10 @@ class MarkdownChunker(BaseChunker):
             chunk['text'] = content[new_start: chunk['end']]
             chunk['start'] = new_start
 
-        minimal_sources = []
-        for chunk_data in merged_chunks:
-            source = MinimalSource(
+        return [
+            MinimalSource(
                 file_path=file_path,
                 first_character_index=chunk_data['start'],
-                last_character_index=chunk_data['end']
-            )
-            minimal_sources.append(source)
-
-        return minimal_sources
+                last_character_index=chunk_data['end'])
+            for chunk_data in merged_chunks
+        ]
