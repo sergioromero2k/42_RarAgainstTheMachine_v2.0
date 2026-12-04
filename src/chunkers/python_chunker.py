@@ -45,7 +45,9 @@ class PythonChunker(BaseChunker):
 
         fragments: List[Fragment] = []
         for node in ast.walk(tree):
-            if not isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+            if not isinstance(
+                    node,
+                    (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                 continue
             start_char = pos_start_line[node.lineno - 1]
             node_end = (node.end_lineno if node.end_lineno is not None
