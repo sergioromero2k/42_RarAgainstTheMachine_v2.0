@@ -1,3 +1,4 @@
+"""Abstract base class shared by all chunkers."""
 from abc import ABC, abstractmethod
 from src.models import MinimalSource
 from typing import List, TypedDict

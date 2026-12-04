@@ -1,3 +1,4 @@
+"""BM25 retriever returning the top-k sources for a question."""
 from typing import List
 from src.models import MinimalSource
 from src.tokenizer import tokenize_text

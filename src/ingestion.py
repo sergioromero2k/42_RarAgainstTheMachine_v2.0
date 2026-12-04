@@ -1,3 +1,4 @@
+"""Repository ingestion: find files and split them into chunks."""
 from pathlib import Path
 from zipfile import ZipFile, BadZipFile
 from typing import List, Tuple

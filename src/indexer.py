@@ -1,3 +1,4 @@
+"""BM25 index: build, save and load."""
 from src.models import MinimalSource
 from src.tokenizer import tokenize_text
 from src.errors import RagError

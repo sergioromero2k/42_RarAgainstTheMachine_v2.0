@@ -1,3 +1,4 @@
+"""Recall@k evaluation of search results against a dataset."""
 from src.models import (
     MinimalSource,
     StudentSearchResults,
