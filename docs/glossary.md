@@ -113,3 +113,23 @@ Los métodos que empiezan por `_` son internos, y Fire no los muestra como coman
 | Indexer | Construir y guardar el índice |
 | Retriever | Recuperar información relevante |
 | Generator | Generar respuestas con el LLM |
+
+### BaseChunker
+Este código define una `clase base abstracta` para dividir documentos de texto en fragmentos más pequeños (chunks). Su objetivo es preparar documentos para procesos como **búsqueda semántica**, **embeddings** o **sistemas RAG (Retrieval-Augmented Generation)**, manteniendo la posición original de cada fragmento dentro del archivo.
+
+| Elemento | Tipo | Explicación |
+|---|---|---|
+| MINIMUM_THRESHOLD | Constante | Define el tamaño mínimo recomendado de un fragmento (100 caracteres). |
+| OVERLAP_SIZE | Constante | Define cuántos caracteres se comparten entre dos chunks consecutivos (200 caracteres). |
+| Fragment | TypedDict | Define la estructura de un fragmento: texto, posición inicial y posición final. |
+| BaseChunker | Clase abstracta | Clase base que sirve como plantilla para crear diferentes algoritmos de división de documentos. |
+| __init__() | Constructor | Inicializa los parámetros minimum_threshold y overlap_size. |
+| chunk() | Método abstracto | Define cómo debe dividirse un documento. Cada clase hija debe implementar su propia lógica. |
+| _save_fragment() | Método | Guarda un fragmento en una lista y calcula su posición final en el documento original. |
+| self | Referencia al objeto | Permite acceder a los atributos y métodos de la propia instancia. |
+| @abstractmethod | Decorador | Obliga a las clases hijas a implementar el método chunk(). |
+| ABC | Clase de Python | Permite crear clases abstractas que sirven como plantilla. |
+
+
+
+### PythonChunker
