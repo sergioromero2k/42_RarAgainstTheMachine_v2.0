@@ -10,7 +10,7 @@ Las líneas marcadas con **[completar]** son datos que no salen del
 código y que debes rellenar con tus propios experimentos
 (`docs/experiments.md`) antes de la defensa.
 
-Última revisión: 2026-12-04.
+Última revisión: 2026-12-05.
 
 ## Resultados de referencia
 
@@ -20,7 +20,7 @@ código y que debes rellenar con tus propios experimentos
 | recall@3 | 76,0 % | 67,7 % |
 | recall@5 | **84,0 %** (mínimo 80 %) | **78,8 %** (mínimo 50 %) |
 
-- Chunks del índice: 28 349 (26 855 de Python + 1 494 de Markdown/texto).
+- Chunks del índice: 29 381 (27 887 de Python + 1 494 de Markdown/texto).
 - Construcción del índice: 18 s (límite del subject: 5 min).
 - Búsqueda de 100 preguntas: menos de 1 s (límite: 90 s para 200).
 - Respuesta con el modelo en CPU: unos 104 s por pregunta (abierto, ver
@@ -31,7 +31,7 @@ código y que debes rellenar con tus propios experimentos
 | # | Decisión | Por qué | Dónde |
 |---|---|---|---|
 | D01 | **Arquitectura en capas**: ingestión → chunking → índice → recuperación → generación → evaluación. `cli.py` solo conecta las piezas | Cada capa se puede probar y explicar por separado | `src/` |
-| D02 | **Chunking según el tipo de archivo**: Python con `ast` (una función o clase por chunk); Markdown y texto por encabezados | Una función o una sección es una unidad con sentido: la respuesta suele estar entera en ella | `chunkers/` |
+| D02 | **Chunking según el tipo de archivo**: Python con `ast` (una función, función `async` o clase por chunk); Markdown y texto por encabezados | Una función o una sección es una unidad con sentido: la respuesta suele estar entera en ella | `chunkers/` |
 | D03 | **Partir lo que supera `max_chunk_size`**: Python línea a línea; Markdown por frases, luego palabras, luego caracteres | El subject exige chunks de 2000 caracteres como máximo | `python_chunker.py`, `markdown_chunker.py` |
 | D04 | **Fusionar chunks de menos de 100 caracteres** con el siguiente (si no se supera el máximo) | Un chunk diminuto casi no tiene información útil | `markdown_chunker.py` |
 | D05 | **Solape de 200 caracteres** entre chunks consecutivos, solo en Markdown, nunca por encima del máximo | Evita perder una frase que cae justo en un corte | `markdown_chunker.py` |
@@ -58,13 +58,13 @@ código y que debes rellenar con tus propios experimentos
 | 2026-12-04 | `hit_at_k` sustituido por recall por pregunta (D07) | La versión antigua no coincidía con el subject |
 | 2026-12-04 | `python_chunker`: offsets calculados por línea (D06) | 3 203 chunks desplazados (≈12 %) con el offset arrastrado |
 | 2026-12-04 | Errores de `answer`/`search`/`*_dataset` pasan a `RagError` (D15) | `print` + `return` salía con código 0 y por la salida estándar |
+| 2026-12-05 | `async def` incluido en el chunker de Python (E8): 28 349 → 29 381 chunks; recall@5 sin cambios (code 78,8 %, docs 84,0 %) | Las funciones `async` de vLLM no eran chunks propios |
 
 ## Decisiones abiertas
 
 | Tema | Estado |
 |---|---|
 | **`save_directory` por dataset**: `Answered` y `Unanswered` generan el mismo nombre de archivo y se pisan si se usa el directorio por defecto | Por decidir; hay que documentarlo en el README |
-| **`async def` en el chunker de Python** (experimento E8): hoy solo se recortan `def` y `class` | Medir recall de code contra 78,8 % |
 | **Tiempo de `answer_dataset`** (≈104 s por pregunta): medir cuánto es lectura del prompt y cuánto generación; probar de uno en uno `MAX_CONTEXT_TOKENS`, `k` y `MAX_NEW_TOKENS` | Por medir |
 | **Mejora del prompt** ("copia comandos y opciones tal cual aparecen en el contexto") | Por medir |
 | **Encabezados dentro de bloques de código** de los `.md`: una línea `# comentario` se interpreta como encabezado y parte el bloque | Posible experimento tras cerrar lo obligatorio |

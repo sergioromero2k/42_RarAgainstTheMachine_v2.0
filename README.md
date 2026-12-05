@@ -77,7 +77,7 @@ No chunk is longer than `--max_chunk_size` (2000).
   by up to 200 characters.
 
 Each chunk is a file path and a `[first, last)` range (last index
-excluded). The repository gives 28,349 chunks. Only `.py`, `.md` and
+excluded). The repository gives 29,381 chunks. Only `.py`, `.md` and
 `.txt` files are indexed, and Python code outside any function or class
 is not.
 
