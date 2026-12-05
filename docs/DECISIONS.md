@@ -23,7 +23,7 @@ código y que debes rellenar con tus propios experimentos
 - Chunks del índice: 29 381 (27 887 de Python + 1 494 de Markdown/texto).
 - Construcción del índice: 18 s (límite del subject: 5 min).
 - Búsqueda de 100 preguntas: menos de 1 s (límite: 90 s para 200).
-- Respuesta con el modelo en CPU: unos 104 s por pregunta (abierto, ver
+- Respuesta con el modelo en CPU: unos 40 s por pregunta (abierto, ver
   la última sección).
 
 ## Decisiones
@@ -42,7 +42,7 @@ código y que debes rellenar con tus propios experimentos
 | D10 | **El texto indexado lleva delante la ruta del archivo** (`ruta + "\n" + chunk`) | Los nombres de archivo y carpeta son pistas fuertes. **[completar: mejora medida]** | `indexer.py` |
 | D11 | **Recuperación**: se descartan resultados con puntuación 0, `k` se recorta al número de chunks, y una consulta vacía o sin términos devuelve lista vacía | `bm25s` rellena con documentos de puntuación 0 y falla si `k` es mayor que el corpus. "Sin resultados" es una respuesta válida | `retriever.py` |
 | D12 | **Generador `Qwen/Qwen3-0.6B`** (el del subject), salida determinista (`do_sample=False`), sin modo de razonamiento (`enable_thinking=False`) | Mismas respuestas en cada ejecución y menos tiempo en CPU | `generator.py` |
-| D13 | **Límites del prompt**: 3000 tokens de contexto y 200 de respuesta; las fuentes entran por orden de BM25 (la mejor primero); la primera se recorta si por sí sola no cabe | El modelo es pequeño y el contexto largo es lento. El orden lo da el recuperador, el modelo no puntúa fuentes | `generator.py` |
+| D13 | **Límites del prompt**: 1500 tokens de contexto y 200 de respuesta; las fuentes entran por orden de BM25 (la mejor primero); la primera se recorta si por sí sola no cabe | El modelo es pequeño y el contexto largo es lento. El orden lo da el recuperador, el modelo no puntúa fuentes | `generator.py` |
 | D14 | **Prompt de sistema con anclaje**: responder solo con el contexto; sin fuentes se devuelve un mensaje fijo y **no se carga el modelo** | Respuestas fundamentadas y sin coste cuando no hay nada que responder | `generator.py`, `cli.py` |
 | D15 | **Errores**: excepción propia `RagError`; las capas bajas la lanzan con `raise … from error`; **un único `except` general en `__main__.py`** (error esperado → `Error: …`, `Ctrl+C` → código 130, imprevisto → `Unexpected error: …`). `try/except` solo donde entra algo externo, con excepciones concretas | Nunca un traceback al usuario y ningún error silenciado en las funciones internas | `errors.py`, `__main__.py` |
 | D16 | **Validar todo lo que llega de fuera**: Fire convierte `42` en `int`, así que `question` se pasa a `str` y `k`, `max_chunk_size` se comprueban con `isinstance` | Fallos reales encontrados: `search 42`, `answer "1"`, `--max_chunk_size abc`, falta de `k` en el modelo | `cli.py`, `retriever.py`, `ingestion.py` |
@@ -59,13 +59,12 @@ código y que debes rellenar con tus propios experimentos
 | 2026-12-04 | `python_chunker`: offsets calculados por línea (D06) | 3 203 chunks desplazados (≈12 %) con el offset arrastrado |
 | 2026-12-04 | Errores de `answer`/`search`/`*_dataset` pasan a `RagError` (D15) | `print` + `return` salía con código 0 y por la salida estándar |
 | 2026-12-05 | `async def` incluido en el chunker de Python (E8): 28 349 → 29 381 chunks; recall@5 sin cambios (code 78,8 %, docs 84,0 %) | Las funciones `async` de vLLM no eran chunks propios |
+| 2026-12-05 | Contexto del prompt de 3000 a 1500 tokens y petición de usar los comandos exactos | Mismas respuestas en las pruebas y la mitad de tiempo (unos 40 s en lugar de 70-100 s por pregunta) |
 
 ## Decisiones abiertas
 
 | Tema | Estado |
 |---|---|
 | **`save_directory` por dataset**: `Answered` y `Unanswered` generan el mismo nombre de archivo y se pisan si se usa el directorio por defecto | Por decidir; hay que documentarlo en el README |
-| **Tiempo de `answer_dataset`** (≈104 s por pregunta): medir cuánto es lectura del prompt y cuánto generación; probar de uno en uno `MAX_CONTEXT_TOKENS`, `k` y `MAX_NEW_TOKENS` | Por medir |
-| **Mejora del prompt** ("copia comandos y opciones tal cual aparecen en el contexto") | Por medir |
 | **Encabezados dentro de bloques de código** de los `.md`: una línea `# comentario` se interpreta como encabezado y parte el bloque | Posible experimento tras cerrar lo obligatorio |
 | **Validar `k` antes del bucle** en `search_dataset` | Opcional; hoy falla en la primera pregunta |

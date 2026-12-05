@@ -88,7 +88,7 @@ indexing and searching: lowercase, whole words plus the parts of
 `snake_case` and `camelCase` names, and English stemming. The file path
 is indexed together with each chunk. Results with score 0 are dropped.
 For answering, the best chunks go into the prompt, best first, up to
-3000 tokens; the model is told to answer only from them. With no
+1500 tokens; the model is told to answer only from them. With no
 results it answers with a fixed message and the model is not loaded.
 
 ## Performance analysis
@@ -99,7 +99,7 @@ results it answers with a fixed message and the model is not loaded.
 | Code | 48.5 % | 67.7 % | 78.8 % | 50 % |
 
 Indexing takes about 18 s (limit 5 min) and searching 100 questions takes
-under 1 s (limit 90 s for 200). Answering is the slow part: about 100 s
+under 1 s (limit 90 s for 200). Answering is the slow part: about 40 s
 per question on CPU.
 
 ## Design decisions

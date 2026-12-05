@@ -7,12 +7,14 @@ from typing import Any
 
 
 MODEL_NAME = "Qwen/Qwen3-0.6B"
-MAX_CONTEXT_TOKENS = 3000
+MAX_CONTEXT_TOKENS = 1500
 MAX_NEW_TOKENS = 200
 SYSTEM_PROMPT = (
     "You answer questions about the vLLM codebase and documentation. "
     "Use only the provided context. If the context does not contain "
-    "the answer, say that you do not know. Be concise."
+    "the answer, say that you do not know. Be concise. "
+    "Copy commands, options and code exactly as written in the context; "
+    "never shorten them with '...'."
 )
 NO_ANSWER = (
     "I could not find relevant information to answer this question.")
@@ -85,7 +87,9 @@ class Generator:
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user",
-             "content": f"Context:\n{context}\n\nQuestion: {question}"},
+             "content": f"Context:\n{context}\n\nQuestion: {question}\n\n"
+                        "Answer using the exact commands and values "
+                        "from the context."},
         ]
         prompt = self.tokenizer.apply_chat_template(
             messages, tokenize=False, add_generation_prompt=True,
