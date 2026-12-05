@@ -23,3 +23,11 @@ test_manual.py
 
 # Vllm
 data
+.env
+*.egg-info/
+build/
+dist/
+.coverage
+.DS_Store
+docs/rag_planificacion_symbiote.html
+docs/version_2.0/
