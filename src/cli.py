@@ -40,13 +40,13 @@ class RAGSystem:
         self.retriever: Retriever | None = None
         self.generator: Generator | None = None
 
-    def index(self, max_chunk_size: int = MAX_CHUNK_SIZE) -> None:
+    def index(self, max_chunk_size: int = 2000) -> None:
         """Chunk the repository, build the BM25 index and save it."""
         chunks = self.ingestion.ingest(max_chunk_size)
         self.indexer.build_index(chunks)
         self.indexer.save()
-        print(f"Ingestion complete! Indexed {len(chunks)} chunks "
-              f"under {self.index_path}/")
+        print("Ingestion complete! Indices saved under "
+              f"{self.index_path}/")
 
     def _retrieve(self, question: str, k: int = 10) -> List[MinimalSource]:
         """Load the index on first use and return the top-k sources."""
