@@ -156,8 +156,63 @@ uv run python -m src evaluate \
 
 uv run python -m src answer "How do I enable LoRA in vLLM?" --k 5
 
+# Code dataset (second corpus, threshold 50 %)
+uv run python -m src search_dataset \
+    --dataset_path data/datasets/AnsweredQuestions/dataset_code_public.json \
+    --k 10 \
+    --save_directory data/output/search_results/AnsweredQuestions
+
+uv run python -m src evaluate \
+    --student_search_results_path data/output/search_results/AnsweredQuestions/dataset_code_public.json \
+    --dataset_path data/datasets/AnsweredQuestions/dataset_code_public.json \
+    --k 5
+# recall@5: 78.8%
+
+# Several values of k (recall grows with k)
+uv run python -m src evaluate ... --k 1
+uv run python -m src evaluate ... --k 3
+
+# Answers for a whole dataset (slow: about 40 s to 2 min per question)
+uv run python -m src answer_dataset \
+    --student_search_results_path data/output/search_results/AnsweredQuestions/dataset_docs_public.json \
+    --save_directory data/output/search_results_and_answer/AnsweredQuestions
+
+# Chunk size smaller than the default
+uv run python -m src index --max_chunk_size 1000
+
+# Index in another folder
+uv run python -m src --index_path=data/other_index index
+uv run python -m src --index_path=data/other_index search "How do I enable LoRA?" --k 3
+
+# Errors handled without a traceback
 uv run python -m src search "x" --k 0
 # Error: k must be an integer >= 1
+uv run python -m src search "x"          # without index
+# Error: No index found in data/processed. Run the index command first.
+
+# Repository rules
+make install
+make lint
+make debug
+make clean
+```
+## Running without uv
+
+### Option A: reuse the environment created by `make install`
+```
+source .venv/bin/activate
+python3 -m src index
+python3 -m src search "How do I enable LoRA?" --k 3
+```
+
+### Option B: plain Python, no uv at all
+```
+python3 -m venv .venv
+source .venv/bin/activate
+pip install bm25s PyStemmer transformers torch pydantic fire tqdm
+python3 -m src index
+python3 -m src search "How do I enable LoRA?" --k 3
+python3 -m src answer "How do I enable LoRA in vLLM?" --k 3
 ```
 
 ## Bonus

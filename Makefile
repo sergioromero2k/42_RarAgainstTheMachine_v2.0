@@ -10,6 +10,7 @@
 .PHONY: install run debug lint lint-strict clean fclean
 
 install:
+	@command -v uv >/dev/null 2>&1 || { echo "uv is not installed. Install it with: curl -LsSf https://astral.sh/uv/install.sh | sh"; exit 1; }
 	uv sync
 
 run:
