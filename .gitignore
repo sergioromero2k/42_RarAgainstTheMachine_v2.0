@@ -31,3 +31,9 @@ dist/
 .DS_Store
 docs/rag_planificacion_symbiote.html
 docs/version_2.0/
+
+# Local tools and results
+moulinette/
+moulinette.zip
+*.zip
+resultado.txt
