@@ -95,6 +95,53 @@ Al final imprime `passed=… failed=… warnings=…`. Lo esperado es
 `failed=0`. Un `WARN` de cambios sin commitear es normal si has
 tocado algo: el script solo prueba lo commiteado.
 
+## 5. Ejecutar la moulinette de 42
+
+La moulinette es un binario aparte (no se importa nunca desde el
+código). Descárgala de la intra (`moulinette.zip`) y úsala **fuera del
+repo**:
+
+```
+mkdir -p ~/moulinette
+unzip -qo moulinette.zip -d ~/moulinette
+chmod +x ~/moulinette/moulinette-ubuntu ~/moulinette/moulinette-fedora
+```
+
+Usa `moulinette-ubuntu` en Ubuntu, Debian y Parrot, y
+`moulinette-fedora` en Fedora. El índice debe estar construido
+(`uv run python -m src index --max_chunk_size 2000`). Después, el flujo
+oficial del subject para docs y código:
+
+```
+for scope in docs code; do
+  uv run python -m src search_dataset \
+      --dataset_path data/datasets/UnansweredQuestions/dataset_${scope}_public.json \
+      --k 10 \
+      --save_directory data/output/search_results/UnansweredQuestions
+
+  ~/moulinette/moulinette-ubuntu evaluate_student_search_results \
+      data/output/search_results/UnansweredQuestions/dataset_${scope}_public.json \
+      data/datasets/AnsweredQuestions/dataset_${scope}_public.json \
+      --k 10 --max_context_length 2000 2>&1 | cat
+done
+```
+
+Resultado esperado: `Student data is valid: True` y estos recall.
+
+| Dataset | @1 | @3 | @5 | @10 | Umbral @5 |
+|---|---|---|---|---|---|
+| Docs (100 preguntas) | 55,0 % | 77,0 % | 84,0 % | 88,0 % | 80 % |
+| Code (99 preguntas) | 48,5 % | 66,7 % | 78,8 % | 81,8 % | 50 % |
+
+Notas:
+- La moulinette rechaza los resultados con más de `--k` fuentes por
+  pregunta ("has more than N sources"). Genera y evalúa con el mismo k.
+- Para ver las opciones de cada comando:
+  `PAGER=cat ~/moulinette/moulinette-ubuntu -- --completion | grep "opts="`
+- Si pasas `--threshold` (recall mínimo), usa 0.8 para docs y 0.5 para
+  código.
+- La carpeta `moulinette/` y los `.zip` están en `.gitignore`.
+
 ## Si algo falla
 
 - `uv: orden no encontrada`: repite el paso 1 y abre una terminal nueva.
