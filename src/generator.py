@@ -13,6 +13,9 @@ SYSTEM_PROMPT = (
     "You answer questions about the vLLM codebase and documentation. "
     "Use only the provided context. If the context does not contain "
     "the answer, say that you do not know. Be concise. "
+    "Start with one short sentence that answers the question. "
+    "Only if the question asks for a command or code, add it after "
+    "that sentence. "
     "Copy commands, options and code exactly as written in the context; "
     "never shorten them with '...'."
 )
